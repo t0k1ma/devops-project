@@ -1,0 +1,64 @@
+
+- name: Deploy devops-final stack
+  hosts: localhost
+  connection: local
+  gather_facts: true
+
+  vars:
+    app_dir: /opt/devops-final
+
+  environment:
+    PATH: "/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin:{{ ansible_env.PATH }}"
+
+  tasks:
+    - name: Check whether Docker is installed
+      ansible.builtin.command: docker --version
+      register: docker_check
+      changed_when: false
+      failed_when: false
+
+    - name: Install Docker on Debian/Ubuntu if missing
+      ansible.builtin.apt:
+        name:
+          - docker.io
+          - docker-compose-v2
+        state: present
+        update_cache: true
+      become: true
+      when:
+        - docker_check.rc != 0
+        - ansible_os_family == "Debian"
+
+    - name: Fail with a hint if Docker is missing on a non-Debian system
+      ansible.builtin.fail:
+        msg: "Docker is not installed. On macOS install Docker Desktop manually."
+      when:
+        - docker_check.rc != 0
+        - ansible_os_family != "Debian"
+
+    - name: Create project directory
+      ansible.builtin.file:
+        path: "{{ app_dir }}"
+        state: directory
+        owner: "{{ ansible_user_id }}"
+        mode: "0755"
+      become: true
+
+    - name: Copy docker-compose.yml and prometheus.yml
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "{{ app_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - docker-compose.yml
+        - prometheus.yml
+
+    - name: Start the stack with docker compose
+      ansible.builtin.command: docker compose up -d
+      args:
+        chdir: "{{ app_dir }}"
+      register: compose_result
+      changed_when: >
+        'Created' in compose_result.stderr or
+        'Started' in compose_result.stderr or
+        'Recreated' in compose_result.stderr
