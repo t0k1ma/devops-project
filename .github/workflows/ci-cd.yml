@@ -95,5 +95,5 @@ jobs:
           push: true
           platforms: linux/amd64,linux/arm64
           tags: |
-            ghcr.io/ksnxi/devops-final:latest
-            ghcr.io/ksnxi/devops-final:${{ github.sha }}
+            ghcr.io/t0k1ma/devops-project:latest
+            ghcr.io/t0k1ma/devops-project:${{ github.sha }}

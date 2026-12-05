@@ -1,6 +1,6 @@
 services:
   app:
-    image: ghcr.io/ksnxi/devops-final:latest
+    image: ghcr.io/t0k1ma/devops-project:latest
     ports:
       - "3000:3000"
     restart: unless-stopped
